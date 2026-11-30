@@ -48,6 +48,14 @@ _STATUS = {
     "browser_not_permitted": 403,
     "submission_not_official": 403,
     "submission_unverified": 403,
+    "language_unsupported": 422,
+    "live_service_closed": 403,
+    "job_state_invalid": 409,
+    "job_signature_invalid": 403,
+    "browser_session_invalid": 409,
+    "browser_profile_rejected": 409,
+    "browser_action_rejected": 422,
+    "consent_required": 403,
 }
 
 
