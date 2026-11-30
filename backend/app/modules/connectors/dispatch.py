@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.journey import Journey
 from app.models.user import User
+from app.modules.connectors.live import assert_live_call_allowed
 from app.modules.connectors.port import ConnectorFailed, ConnectorRunner
 from app.modules.identity.actors import actor_from_user
 from app.modules.journeys.machine import apply_connector_result, begin_execution
@@ -47,6 +48,10 @@ async def run_connector(
     api_authorized: bool,
     api_healthy: bool,
     runners: Mapping[str, ConnectorRunner],
+    official_docs_checked: bool = False,
+    access_checked: bool = False,
+    terms_checked: bool = False,
+    counsel_reviewed: bool = False,
 ) -> Journey:
     """Execute one runner after the citizen has already requested submission."""
     if type(api_authorized) is not bool or type(api_healthy) is not bool:
@@ -87,6 +92,13 @@ async def run_connector(
     runner = runners.get(row.connector_id)
     if runner is None or runner.kind != row.connector_kind:
         raise PolicyDenied("integration_stopped", _STOPPED)
+    if getattr(runner, "live", False):
+        assert_live_call_allowed(
+            official_docs_checked=official_docs_checked,
+            access_checked=access_checked,
+            terms_checked=terms_checked,
+            counsel_reviewed=counsel_reviewed,
+        )
     started = await begin_execution(
         session,
         user=user,
