@@ -80,7 +80,7 @@ async def _prepared(db_session, login: str = "owner@example.com", **service):
         user=user,
         journey_id=journey.id,
         answers={"applicant_name": "Asha"},
-        document_ids=["doc-1"],
+        document_ids=[],
         consent_text_version="consent-v1",
     )
     assert journey.fee_inr == 15

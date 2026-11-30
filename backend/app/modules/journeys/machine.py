@@ -17,6 +17,7 @@ from app.models.journey import Journey
 from app.models.user import User
 from app.modules.audit.writer import append_audit
 from app.modules.consent.service import consume_consent
+from app.modules.documents.service import assert_documents_matched, require_known_documents
 from app.modules.identity.actors import actor_from_user
 from app.modules.journeys.service import get_journey
 from app.modules.registry.service import load_service_version, require_submittable
@@ -63,9 +64,11 @@ async def bind_application(
     if await _active_consent(session, journey) is not None:
         raise PolicyDenied("consent_not_usable", "A consent is already active for this journey.")
     _require_selected_service(journey)
-    documents = _documents(document_ids)
-    text_version = _token(consent_text_version)
     payload = _answers(answers)
+    text_version = _token(consent_text_version)
+    documents = _documents(document_ids)
+    await require_known_documents(session, journey, documents)
+    journey.applicant_name = _applicant_name(payload)
     journey.application_payload_hash = canonical_hash(payload)
     journey.document_ids = list(documents)
     journey.consent_text_version = text_version
@@ -108,6 +111,7 @@ async def request_submit(
     service_id, version = _split_version(journey.service_version)
     row = await load_service_version(session, service_id, version)
     require_submittable(row, today)
+    await assert_documents_matched(session, journey)
     await _assert_active_consent(session, user, journey)
     key = idempotency_key(user_id=str(user.id), operation="submit", payload_hash=payload_hash)
     journey.idempotency_key = key
@@ -372,6 +376,15 @@ async def _active_consent(session: AsyncSession, journey: Journey) -> ConsentRec
             ConsentRecord.consent_status == "active",
         )
     )
+
+
+def _applicant_name(payload: dict[str, str | int | bool | None]) -> str:
+    value = payload.get("applicant_name")
+    if not isinstance(value, str) or value != value.strip() or not 1 <= len(value) <= 120:
+        raise PolicyDenied("application_incomplete", _NOT_READY)
+    if any(ord(char) < 32 or ord(char) == 127 for char in value):
+        raise PolicyDenied("application_incomplete", _NOT_READY)
+    return value
 
 
 def _answers(answers: dict[str, str | int | bool | None]) -> dict[str, str | int | bool | None]:
