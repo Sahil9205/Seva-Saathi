@@ -13,3 +13,4 @@ build/
 .local/
 *.db
 *.egg-info/
+docs/

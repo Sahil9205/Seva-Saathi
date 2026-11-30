@@ -47,6 +47,7 @@ class Journey(Base):
     idempotency_key: Mapped[str | None] = mapped_column(String(64))
     submission_reference: Mapped[str | None] = mapped_column(String(120))
     document_ids: Mapped[list[str] | None] = mapped_column(JSON)
+    applicant_name: Mapped[str | None] = mapped_column(String(120))
     consent_text_version: Mapped[str | None] = mapped_column(String(80))
     browser_accepted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
