@@ -10,6 +10,7 @@ from app.modules.consent.router import router as consent_router
 from app.modules.identity.passwords import PasswordHasher
 from app.modules.identity.router import router as identity_router
 from app.modules.journeys.router import router as journey_router
+from app.modules.registry.router import router as registry_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,6 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(identity_router)
     app.include_router(journey_router)
     app.include_router(consent_router)
+    app.include_router(registry_router)
     register_exception_handlers(app)
     return app
 

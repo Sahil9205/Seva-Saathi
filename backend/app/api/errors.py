@@ -3,7 +3,12 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.modules.common.errors import AuthenticationFailed, LoginAlreadyRegistered, ResourceNotFound
+from app.modules.common.errors import (
+    AuthenticationFailed,
+    LoginAlreadyRegistered,
+    ResourceNotFound,
+    ServiceVersionAlreadyRegistered,
+)
 from app.security.errors import PolicyDenied
 
 _STATUS = {
@@ -17,6 +22,12 @@ _STATUS = {
     "consent_immutable": 409,
     "origin_not_pinned": 422,
     "url_rejected": 422,
+    "service_rejected": 422,
+    "service_unverified": 409,
+    "service_stale": 409,
+    "service_age_invalid": 409,
+    "service_immutable": 409,
+    "mock_not_verifiable": 403,
 }
 
 
@@ -44,3 +55,9 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(ResourceNotFound)
     async def missing(_request: Request, exc: ResourceNotFound) -> JSONResponse:
         return JSONResponse(status_code=404, content={"code": exc.code, "message": exc.message})
+
+    @app.exception_handler(ServiceVersionAlreadyRegistered)
+    async def duplicate_service(
+        _request: Request, exc: ServiceVersionAlreadyRegistered
+    ) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"code": exc.code, "message": exc.message})
