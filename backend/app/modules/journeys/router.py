@@ -4,11 +4,12 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import current_user, get_db
 from app.models.user import User
+from app.modules.jobs.service import enqueue_submit_job
 from app.modules.journeys.machine import accept_browser, bind_application, request_submit
 from app.modules.journeys.schemas import (
     ApplicationRequest,
@@ -66,6 +67,7 @@ async def save_application(
 async def submit_journey(
     journey_id: uuid.UUID,
     body: SubmitRequest,
+    request: Request,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> JourneyResponse:
@@ -76,6 +78,8 @@ async def submit_journey(
         journey_id=journey_id,
         today=datetime.now(UTC).date(),
     )
+    secret = request.app.state.settings.job_signing_secret.get_secret_value()
+    await enqueue_submit_job(session, user=user, journey=journey, secret=secret)
     return journey_response(journey)
 
 
