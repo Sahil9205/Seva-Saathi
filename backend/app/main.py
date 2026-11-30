@@ -7,6 +7,7 @@ from app.api.health import router as health_router
 from app.core.config import Settings, get_settings
 from app.db.session import build_engine, build_sessionmaker
 from app.modules.consent.router import router as consent_router
+from app.modules.documents.router import router as document_router
 from app.modules.identity.passwords import PasswordHasher
 from app.modules.identity.router import router as identity_router
 from app.modules.journeys.router import router as journey_router
@@ -25,6 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(identity_router)
     app.include_router(journey_router)
     app.include_router(consent_router)
+    app.include_router(document_router)
     app.include_router(registry_router)
     register_exception_handlers(app)
     return app

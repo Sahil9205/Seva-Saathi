@@ -87,7 +87,7 @@ async def test_http_submit_requests_work_and_cannot_set_the_state(app) -> None:
             f"/api/v1/journeys/{journey_id}/application",
             json={
                 "answers": {"applicant_name": "Asha"},
-                "document_ids": ["doc-1"],
+                "document_ids": [],
                 "consent_text_version": "consent-v1",
             },
             headers=headers,
