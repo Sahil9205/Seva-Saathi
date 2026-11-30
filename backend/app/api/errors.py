@@ -28,6 +28,23 @@ _STATUS = {
     "service_age_invalid": 409,
     "service_immutable": 409,
     "mock_not_verifiable": 403,
+    "server_owned_field": 422,
+    "client_payload_rejected": 422,
+    "payment_instrument_rejected": 422,
+    "clarification_required": 422,
+    "documents_invalid": 422,
+    "application_incomplete": 409,
+    "application_locked": 409,
+    "journey_state_invalid": 409,
+    "idempotency_conflict": 409,
+    "idempotency_invalid": 409,
+    "verify_before_retry": 409,
+    "submit_already_started": 409,
+    "integration_stopped": 403,
+    "handoff_not_automated": 403,
+    "browser_not_permitted": 403,
+    "submission_not_official": 403,
+    "submission_unverified": 403,
 }
 
 
