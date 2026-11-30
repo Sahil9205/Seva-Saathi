@@ -1,0 +1,46 @@
+"""Map internal denials to responses that do not describe another person's data."""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.modules.common.errors import AuthenticationFailed, LoginAlreadyRegistered, ResourceNotFound
+from app.security.errors import PolicyDenied
+
+_STATUS = {
+    "password_rejected": 422,
+    "login_rejected": 422,
+    "verified_sign_in_required": 403,
+    "payment_not_collected": 403,
+    "consent_invalid": 409,
+    "consent_not_usable": 409,
+    "consent_payload_mismatch": 409,
+    "consent_immutable": 409,
+    "origin_not_pinned": 422,
+    "url_rejected": 422,
+}
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    @app.exception_handler(PolicyDenied)
+    async def policy_denied(_request: Request, exc: PolicyDenied) -> JSONResponse:
+        if exc.code == "not_owner":
+            return JSONResponse(
+                status_code=404,
+                content={"code": "not_found", "message": "That record was not found."},
+            )
+        return JSONResponse(
+            status_code=_STATUS.get(exc.code, 403),
+            content={"code": exc.code, "message": exc.message},
+        )
+
+    @app.exception_handler(AuthenticationFailed)
+    async def unauthenticated(_request: Request, exc: AuthenticationFailed) -> JSONResponse:
+        return JSONResponse(status_code=401, content={"code": exc.code, "message": exc.message})
+
+    @app.exception_handler(LoginAlreadyRegistered)
+    async def duplicate(_request: Request, exc: LoginAlreadyRegistered) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"code": exc.code, "message": exc.message})
+
+    @app.exception_handler(ResourceNotFound)
+    async def missing(_request: Request, exc: ResourceNotFound) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"code": exc.code, "message": exc.message})
