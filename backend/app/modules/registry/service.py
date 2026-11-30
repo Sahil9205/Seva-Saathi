@@ -195,6 +195,13 @@ async def select_service_for_journey(
     return row
 
 
+async def load_service_version(
+    session: AsyncSession, service_id: str, version: str
+) -> ServiceVersion:
+    """Return one registry row. Missing rows use the same not-found error as other reads."""
+    return await _exact(session, service_id, version)
+
+
 async def _exact(session: AsyncSession, service_id: str, version: str) -> ServiceVersion:
     row = await session.scalar(
         select(ServiceVersion).where(
