@@ -1,4 +1,8 @@
-"""The phone may speak only the sentence built from the server's rule trace."""
+"""The phone may speak only the sentence built from the server's rule trace.
+
+Hearing is text from the phone's own speech recognizer. Audio is not accepted
+and the transcript is not stored. It does not change the journey.
+"""
 
 import uuid
 from datetime import date
@@ -12,6 +16,53 @@ from app.modules.journeys.service import get_journey
 from app.modules.registry.service import load_service_version, require_submittable
 from app.security.errors import PolicyDenied
 from app.security.submission import RuleTrace, explanation_from_trace
+
+LISTENER = "device_speech"
+SPEAKER = "server_sentence"
+_MAX_TRANSCRIPT = 400
+
+
+class HeardTurn:
+    def __init__(self, *, heard: str, card: "ConversationCard") -> None:
+        self.heard = heard
+        self.card = card
+        self.acted = False
+        self.listener = LISTENER
+        self.speaker = SPEAKER
+
+
+def normalize_transcript(transcript: str) -> str:
+    if not isinstance(transcript, str):
+        raise PolicyDenied("client_payload_rejected", "Send the words you said, not an audio file.")
+    cleaned = " ".join(transcript.split())
+    if not cleaned or len(cleaned) > _MAX_TRANSCRIPT:
+        raise PolicyDenied("client_payload_rejected", "Send the words you said, not an audio file.")
+    if any(ord(char) < 32 or ord(char) == 127 for char in cleaned):
+        raise PolicyDenied("client_payload_rejected", "Send the words you said, not an audio file.")
+    if cleaned.lower().startswith("data:audio") or "base64," in cleaned.lower():
+        raise PolicyDenied("client_payload_rejected", "Send the words you said, not an audio file.")
+    return cleaned
+
+
+async def hear_transcript(
+    session: AsyncSession,
+    *,
+    user: User,
+    journey_id: uuid.UUID,
+    today: date,
+    transcript: str,
+    language: str = "hi",
+) -> HeardTurn:
+    """Accept words only. The spoken reply is still the server sentence."""
+    heard = normalize_transcript(transcript)
+    card = await explain_journey(
+        session,
+        user=user,
+        journey_id=journey_id,
+        today=today,
+        language=language,
+    )
+    return HeardTurn(heard=heard, card=card)
 
 
 class ConversationCard:
