@@ -8,6 +8,7 @@ from app.security.submission import (
     Verification,
     assert_can_mark_submitted,
     assert_may_retry_submit,
+    assert_service_version_submittable,
     explanation_from_trace,
 )
 
@@ -20,6 +21,28 @@ def test_mock_evidence_cannot_mark_submitted() -> None:
     assert_can_mark_submitted(
         SubmissionEvidence(ConnectorKind.OFFICIAL_API, Verification.OFFICIAL_RECEIPT, "DL-1")
     )
+
+
+def test_stale_or_unverified_service_cannot_be_submitted() -> None:
+    assert_service_version_submittable(
+        verification_status="verified",
+        age_days=1,
+        max_age_days=30,
+    )
+    with pytest.raises(PolicyDenied) as unverified:
+        assert_service_version_submittable(
+            verification_status="draft",
+            age_days=1,
+            max_age_days=30,
+        )
+    assert unverified.value.code == "service_unverified"
+    with pytest.raises(PolicyDenied) as stale:
+        assert_service_version_submittable(
+            verification_status="verified",
+            age_days=31,
+            max_age_days=30,
+        )
+    assert stale.value.code == "service_stale"
 
 
 def test_unknown_submission_is_not_retried() -> None:

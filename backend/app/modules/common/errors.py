@@ -14,3 +14,8 @@ class LoginAlreadyRegistered(Exception):
 class ResourceNotFound(Exception):
     code = "not_found"
     message = "That record was not found."
+
+
+class ServiceVersionAlreadyRegistered(Exception):
+    code = "service_version_exists"
+    message = "That service version is already registered."
