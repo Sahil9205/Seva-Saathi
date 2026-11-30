@@ -23,7 +23,14 @@ async def create_draft(session: AsyncSession, user: User) -> Journey:
     assert_operation_allowed(actor, Operation.DRAFT)
     await bind_actor(session, actor.user_id or "")
     now = datetime.now(UTC)
-    journey = Journey(user_id=user.id, created_at=now, updated_at=now, document_ids=[])
+    journey = Journey(
+        user_id=user.id,
+        created_at=now,
+        updated_at=now,
+        state="draft",
+        document_ids=[],
+        browser_accepted=False,
+    )
     session.add(journey)
     await session.flush()
     await append_audit(
